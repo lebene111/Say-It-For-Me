@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Say It For Me</title>
+
+<style>
+:root{
+--blue:#BFD7EA;
+--blue2:#A6C7E2;
+--yellow:#FFE8A3;
+--yellow2:#FFE48A;
+--coral:#F7C6B8;
+--coral2:#F3AA95;
+}
+
+body{
+margin:0;
+font-family:system-ui;
+background:#F8FBFF;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+overflow:hidden;
+}
+
+.blob{
+position:absolute;
+border-radius:50%;
+opacity:.45;
+filter:blur(0px);
+animation:float 6s infinite alternate ease-in-out;
+}
+@keyframes float{
+0%{transform:translateY(0px);}
+100%{transform:translateY(40px);}
+}
+
+.blob:nth-child(1){width:180px;height:180px;background:var(--blue);top:10%;left:5%;}
+.blob:nth-child(2){width:150px;height:150px;background:var(--yellow);bottom:5%;right:10%;}
+.blob:nth-child(3){width:130px;height:130px;background:var(--coral);top:40%;right:20%;}
+
+.panel{
+width:70vw;
+max-width:900px;
+height:75vh;
+background:white;
+border-radius:40px;
+box-shadow:0 20px 40px rgba(0,0,0,.08);
+border-bottom:8px solid var(--blue2);
+position:relative;
+padding:40px;
+display:flex;
+flex-direction:column;
+align-items:center;
+justify-content:center;
+overflow:hidden;
+}
+
+.dark-toggle{
+position:absolute;
+top:20px;
+right:30px;
+cursor:pointer;
+padding:8px 14px;
+border-radius:20px;
+background:var(--blue);
+border:none;
+transition:.2s;
+}
+.dark-toggle:hover{transform:scale(1.1);}
+
+button{
+padding:14px 26px;
+border:none;
+border-radius:25px;
+background:var(--blue);
+cursor:pointer;
+transition:.2s;
+}
+button:hover{transform:scale(1.15);}
+
+#startBtn{
+font-size:22px;
+padding:20px 40px;
+}
+
+.screen{display:none;text-align:center;}
+.active{display:block;}
+
+#emotionOptions{
+display:flex;
+flex-wrap:wrap;
+gap:18px;
+justify-content:center;
+margin-top:20px;
+}
+
+.stress-container{
+position:absolute;
+top:20px;
+left:50%;
+transform:translateX(-50%);
+width:60%;
+height:10px;
+background:#eee;
+border-radius:10px;
+overflow:hidden;
+}
+.stress-bar{
+height:100%;
+width:0%;
+background:var(--coral2);
+transition:.3s;
+}
+
+.notification{
+position:absolute;
+padding:18px 22px;
+border-radius:25px;
+font-size:14px;
+font-weight:500;
+box-shadow:0 8px 18px rgba(0,0,0,.15);
+animation:fadeOut 3s forwards;
+}
+@keyframes fadeOut{
+0%{opacity:0;transform:scale(.8);}
+10%{opacity:1;}
+80%{opacity:1;}
+100%{opacity:0;transform:translateY(-30px);}
+}
+
+.breath-circle{
+width:120px;
+height:120px;
+border-radius:50%;
+background:var(--blue);
+margin:20px auto;
+animation:breath 4s infinite ease-in-out;
+}
+@keyframes breath{
+0%{transform:scale(1);}
+50%{transform:scale(1.4);}
+100%{transform:scale(1);}
+}
+
+.nav{
+position:absolute;
+bottom:25px;
+width:90%;
+display:flex;
+justify-content:space-between;
+}
+.nav button{display:none;}
+
+.dark{
+background:#121212;
+color:white;
+}
+.dark .panel{
+background:#1e1e1e;
+border-bottom:8px solid var(--blue);
+}
+.dark button{
+background:var(--blue2);
+color:black;
+}
+.dark .notification{
+color:black;
+}
+
+</style>
+</head>
+<body>
+
+<div class="blob"></div>
+<div class="blob"></div>
+<div class="blob"></div>
+
+<div class="panel">
+
+<button class="dark-toggle" onclick="toggleDark()">Dark</button>
+
+<div class="stress-container" id="stressContainer" style="display:none;">
+<div class="stress-bar" id="stressBar"></div>
+</div>
+
+<div id="start" class="screen active">
+<h1>Say It For Me</h1>
+<p>Express your emotions respectfully.</p>
+<p><strong>Press start to begin pressure simulator.</strong></p>
+<button id="startBtn" onclick="startPressure()">Start</button>
+</div>
+
+<div id="pressure" class="screen">
+<h2>You have a lot going on...</h2>
+</div>
+
+<div id="emotion" class="screen">
+<h2>How do you feel?</h2>
+<div id="emotionOptions"></div>
+</div>
+
+<div id="breathing" class="screen">
+<h2>Breathe in...</h2>
+<div class="breath-circle"></div>
+<p>Slow breath in. Slow breath out.</p>
+<button onclick="nextScreen('audience')">Continue</button>
+</div>
+
+<div id="audience" class="screen">
+<h2>Who do you want to talk to?</h2>
+<div id="audienceOptions"></div>
+</div>
+
+<div id="message" class="screen">
+<h2>Suggested message:</h2>
+<p id="generated"></p>
+<p id="kindAct" style="margin-top:20px;font-weight:500;"></p>
+<button id="msgNext" style="display:none;" onclick="nextScreen('reflection')">Next</button>
+</div>
+
+<div id="reflection" class="screen">
+<h2>How do you feel now?</h2>
+
+<button onclick="positiveReflection()">Calmer</button>
+<button onclick="positiveReflection()">Relieved</button>
+<button onclick="positiveReflection()">Understood</button>
+
+<button onclick="negativeReflection()">Still overwhelmed</button>
+<button onclick="negativeReflection()">Not better</button>
+
+<p id="reflectionResponse" style="margin-top:20px;"></p>
+</div>
+
+<div class="nav">
+<button id="backBtn">Back</button>
+<button id="skipBtn" onclick="skip()">Skip</button>
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+<script>
+
+let stress=0;
+let emotion="";
+let audience="";
+
+const emotions=["Stressed","Sad","Angry","Overwhelmed","Anxious","Excited"];
+const audiences=["Friend","Parent","Teacher","Boss","Sibling","Partner","Coworker","Roommate"];
+
+function show(id){
+document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+skipBtn.style.display=id==="pressure"?"inline-block":"none";
+}
+
+function startPressure(){
+show("pressure");
+stressContainer.style.display="block";
+stress=0;
+stressBar.style.width="0%";
+
+let interval=setInterval(()=>{
+spawnNotification();
+stress+=2;
+stressBar.style.width=stress+"%";
+
+if(stress>=100){
+clearInterval(interval);
+setTimeout(()=>{
+stressContainer.style.display="none";
+show("emotion");
+loadOptions("emotionOptions", emotions, "emotion");
+},1500);
+}
+},120);
+}
+
+function spawnNotification(){
+let types=[
+"5 missed calls","Deadline TODAY","Assignment overdue","Meeting moved earlier",
+"Where are you??","URGENT: respond now","Schedule conflict",
+"Email: Performance Review","Reminder: Pay bill",
+"Project not submitted","Call me ASAP","Your shift changed",
+"Exam tomorrow","Group chat: 37 new messages",
+"Sticky note: Don’t forget!","Timetable clash detected",
+"Zoom starts in 5 minutes","Parent: We need to talk",
+"Boss: See me.","Low balance alert"
+];
+
+let div=document.createElement("div");
+div.className="notification";
+div.innerText=types[Math.floor(Math.random()*types.length)];
+div.style.background=[
+"var(--blue)",
+"var(--yellow)",
+"var(--coral)"
+][Math.floor(Math.random()*3)];
+div.style.top=Math.random()*85+"%";
+div.style.left=Math.random()*85+"%";
+pressure.appendChild(div);
+setTimeout(()=>div.remove(),3000);
+}
+
+function loadOptions(container,list,type){
+let div=document.getElementById(container);
+div.innerHTML="";
+list.forEach(item=>{
+let btn=document.createElement("button");
+btn.innerText=item;
+btn.onclick=()=>{
+emotion=item;
+show("breathing");
+};
+div.appendChild(btn);
+});
+}
+
+function nextScreen(id){
+show(id);
+if(id==="audience"){
+let div=document.getElementById("audienceOptions");
+div.innerHTML="";
+audiences.forEach(a=>{
+let btn=document.createElement("button");
+btn.innerText=a;
+btn.onclick=()=>{
+audience=a;
+generateMessage();
+};
+div.appendChild(btn);
+});
+}
+}
+
+function generateMessage(){
+show("message");
+
+let messages=[
+`Hey ${audience}, I’ve been feeling ${emotion.toLowerCase()} lately and wanted to share that honestly.`,
+`${audience}, I just wanted to say I’m feeling ${emotion.toLowerCase()} and I didn’t want to bottle it up.`,
+`Hi ${audience}, today I’m feeling ${emotion.toLowerCase()} and could use a little understanding.`
+];
+
+let text=messages[Math.floor(Math.random()*messages.length)];
+
+let el=document.getElementById("generated");
+el.innerText="";
+msgNext.style.display="none";
+
+let i=0;
+let typing=setInterval(()=>{
+el.innerText+=text.charAt(i);
+i++;
+if(i>=text.length){
+clearInterval(typing);
+msgNext.style.display="inline-block";
+}
+},35);
+
+generateKindAction();
+}
+
+function generateKindAction(){
+let actions=[
+"Send a simple 'thinking of you' text.",
+"Hold the door open for someone today.",
+"Compliment someone sincerely.",
+"Check in on a friend you haven’t spoken to in a while.",
+"Say thank you with eye contact.",
+"Leave a kind note somewhere.",
+"Forgive someone quietly in your heart."
+];
+kindAct.innerText="Kind action: "+
+actions[Math.floor(Math.random()*actions.length)];
+}
+
+function positiveReflection(){
+confetti({particleCount:120,spread:70});
+reflectionResponse.innerText=
+"That’s amazing. Taking a pause and expressing yourself matters.";
+}
+
+function negativeReflection(){
+reflectionResponse.innerText=
+"That’s okay. Try another breathing cycle, step away briefly, or reach out to someone you trust.";
+}
+
+function skip(){
+show("emotion");
+loadOptions("emotionOptions", emotions, "emotion");
+}
+
+function toggleDark(){
+document.body.classList.toggle("dark");
+document.querySelector(".dark-toggle").innerText=
+document.body.classList.contains("dark")?"Light":"Dark";
+}
+
+</script>
+</body>
+</html>
